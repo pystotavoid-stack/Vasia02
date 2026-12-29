@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Секрет</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #ffdde1, #ee9ca7);
+    padding: 20px;
+  }
+  .card {
+    background: rgba(255,255,255,0.92);
+    border-radius: 20px;
+    padding: 36px 28px;
+    max-width: 380px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  }
+  h1 { font-size: 22px; margin-bottom: 6px; color: #c2185b; }
+  .hint {
+    font-size: 11px;
+    color: #999;
+    margin-bottom: 18px;
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid #ddd;
+    font-size: 16px;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+  button {
+    border: none;
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-size: 16px;
+    cursor: pointer;
+    margin: 6px;
+    transition: transform 0.1s ease;
+  }
+  button:active,
+  button.pressed { transform: scale(0.94); filter: brightness(0.92); }
+  .btn-main {
+    background: #ec407a;
+    color: white;
+    width: 100%;
+  }
+  .btn-yes { background: #43a047; color: white; }
+  .btn-no { background: #e0e0e0; color: #333; }
+  .error { color: #d32f2f; font-size: 13px; margin-top: 8px; min-height: 16px; }
+  .status { font-size: 14px; color: #555; margin-top: 10px; min-height: 18px; }
+  .hidden { display: none; }
+  .heart { font-size: 40px; margin-bottom: 10px; }
+  .card { position: relative; z-index: 2; }
+
+  .snow-container {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+  }
+  .snowflake {
+    position: absolute;
+    top: -10px;
+    color: #fff;
+    text-shadow: 0 0 4px rgba(0,0,0,0.2);
+    user-select: none;
+    will-change: transform;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    0%   { transform: translateY(-10px) translateX(0) rotate(0deg); }
+    100% { transform: translateY(110vh) translateX(var(--drift, 20px)) rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+
+  <div class="card" id="gate">
+    <div class="heart">💌</div>
+    <h1>Это личное сообщение</h1>
+    <div class="hint">как ты меня называешь? (на букву В)</div>
+    <input type="text" id="pwd" placeholder="секретное слово" autocomplete="off">
+    <button class="btn-main" onclick="checkPwd()">Открыть</button>
+    <div class="error" id="err"></div>
+  </div>
+
+  <div class="card hidden" id="question">
+    <div class="heart">❤️</div>
+    <h1>Давай встречаться?</h1>
+    <button class="btn-yes" onclick="answer('да')">Да</button>
+    <button class="btn-no" onclick="answer('нет')">Нет</button>
+    <div class="status" id="status"></div>
+  </div>
+
+<script>
+function checkPwd() {
+  const val = document.getElementById('pwd').value.trim().toLowerCase();
+  if (val === 'вася') {
+    document.getElementById('gate').classList.add('hidden');
+    document.getElementById('question').classList.remove('hidden');
+  } else {
+    document.getElementById('err').textContent = 'Неверно, попробуй ещё раз';
+  }
+}
+
+document.getElementById('pwd').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') checkPwd();
+});
+
+function answer(ans) {
+  const buttons = document.querySelectorAll('#question button');
+  buttons.forEach(b => b.disabled = true);
+  const status = document.getElementById('status');
+  status.textContent = 'Отправляю...';
+
+  fetch('https://ntfy.sh/vasya-otvet-x7q2m9', {
+    method: 'POST',
+    headers: { 'Title': 'Otvet na sajte' },
+    body: ans === 'да' ? 'Ответ: ДА' : 'Ответ: нет'
+  })
+  .then(() => {
+    status.textContent = ans === 'да' ? 'Отправлено! 💖' : 'Ответ отправлен';
+  })
+  .catch(() => {
+    status.textContent = ans === 'да' ? 'Отправлено! 💖' : 'Ответ отправлен';
+  });
+}
+
+// Визуальное нажатие кнопок (надёжнее, чем :active, особенно в мобильных браузерах)
+document.querySelectorAll('button').forEach(function (btn) {
+  ['pointerdown', 'touchstart'].forEach(ev =>
+    btn.addEventListener(ev, () => btn.classList.add('pressed'), { passive: true })
+  );
+  ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseleave'].forEach(ev =>
+    btn.addEventListener(ev, () => btn.classList.remove('pressed'))
+  );
+});
+
+// Падающий снег
+(function createSnow(count) {
+  const container = document.createElement('div');
+  container.className = 'snow-container';
+  document.body.appendChild(container);
+  for (let i = 0; i < count; i++) {
+    const flake = document.createElement('div');
+    flake.className = 'snowflake';
+    flake.textContent = '❄';
+    const size = Math.random() * 14 + 10;
+    const duration = Math.random() * 8 + 7;
+    const delay = Math.random() * duration;
+    const drift = (Math.random() * 100 - 50) + 'px';
+    flake.style.left = (Math.random() * 100) + 'vw';
+    flake.style.fontSize = size + 'px';
+    flake.style.opacity = (Math.random() * 0.5 + 0.4).toFixed(2);
+    flake.style.animationDuration = duration + 's';
+    flake.style.animationDelay = '-' + delay + 's';
+    flake.style.setProperty('--drift', drift);
+    container.appendChild(flake);
+  }
+})(40);
+</script>
+
+</body>
+</html>
